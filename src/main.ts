@@ -107,6 +107,8 @@ type Fish = {
   size: number;
   wobblePhase: number;
   wobbleSpeed: number;
+  targetY: number;
+  nextRetarget: number;
 };
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -305,6 +307,8 @@ function spawnFish(edge: 'left' | 'right' | 'random' | 'top' = 'random', forcedT
     size,
     wobblePhase: Math.random() * Math.PI * 2,
     wobbleSpeed: 1.2 + Math.random() * 1.6,
+    targetY: y,
+    nextRetarget: performance.now() + 2500 + Math.random() * 3500,
   };
   el.style.left = '0';
   el.style.top = '0';
@@ -376,12 +380,23 @@ function loop(now: number): void {
         f.vx = dx >= 0 ? 1 : -1;
       }
     } else {
+      // restore speed after a chase (chase sets vx to a sign only)
+      if (Math.abs(f.vx) < 5) {
+        f.vx = (f.vx >= 0 ? 1 : -1) * (26 + Math.random() * 30);
+      }
       f.x += f.vx * dt;
       f.wobblePhase += f.wobbleSpeed * dt;
-      f.y += Math.sin(f.wobblePhase) * 14 * dt;
+      const margin = h * 0.08;
+      if (now >= f.nextRetarget || Math.abs(f.y - f.targetY) < 6) {
+        f.targetY = margin + Math.random() * Math.max(20, h - 66 - margin);
+        f.nextRetarget = now + 2500 + Math.random() * 3500;
+      }
+      const dy = f.targetY - f.y;
+      const maxStep = 55 * dt;
+      f.y += Math.max(-maxStep, Math.min(maxStep, dy));
+      f.y += Math.sin(f.wobblePhase) * 10 * dt;
       if (f.x < -20) { f.x = -20; f.vx = Math.abs(f.vx); }
       if (f.x > w + 20) { f.x = w + 20; f.vx = -Math.abs(f.vx); }
-      const margin = h * 0.08;
       if (f.y < margin) { f.y = margin; }
       if (f.y > h - 66) { f.y = h - 66; }
     }
