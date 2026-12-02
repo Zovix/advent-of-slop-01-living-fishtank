@@ -87,12 +87,12 @@ if (app === null) throw new Error('Missing #app in index.html');
 const style = document.createElement('style');
 style.textContent = `
   :root { color-scheme: light; }
-  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #e9f3f7; color: #14313f; }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 1rem 1rem 2.5rem; }
-  h1 { font-size: 1.6rem; letter-spacing: -0.02em; margin: 1.2rem 0 0.2rem; }
-  .sub { margin: 0 0 1rem; opacity: 0.75; font-size: 0.9rem; }
-  .tank-shell { position: relative; border-radius: 1.25rem; padding: 0.85rem; background: linear-gradient(180deg,#ffffff,#dbe7ee); box-shadow: 0 18px 40px -18px rgba(20,60,90,.45), inset 0 1px 0 #fff; }
-  .tank { position: relative; overflow: hidden; border-radius: 0.9rem; aspect-ratio: 16 / 10; background: linear-gradient(180deg, #7cd0e8 0%, #3fa7c9 55%, #1f6b93 100%); transition: background 1.2s ease; }
+  body { margin: 0; min-height: 100dvh; font-family: system-ui, -apple-system, sans-serif; background: #e9f3f7; color: #14313f; display: flex; flex-direction: column; }
+  .wrap { flex: 1; display: flex; flex-direction: column; width: 100%; margin: 0; padding: 0.75rem 0.9rem 1rem; box-sizing: border-box; }
+  h1 { font-size: 1.35rem; letter-spacing: -0.02em; margin: 0.15rem 0 0.15rem; line-height: 1.15; }
+  .sub { margin: 0 0 0.6rem; opacity: 0.75; font-size: 0.85rem; }
+  .tank-shell { position: relative; border-radius: 1rem; padding: 0.6rem; background: linear-gradient(180deg,#ffffff,#dbe7ee); box-shadow: 0 18px 40px -18px rgba(20,60,90,.45), inset 0 1px 0 #fff; box-sizing: border-box; display: flex; margin-bottom: 0.6rem; }
+  .tank { position: relative; flex: 1; height: calc(100dvh - 170px); min-height: 320px; overflow: hidden; border-radius: 0.75rem; cursor: pointer; background: linear-gradient(180deg, #7cd0e8 0%, #3fa7c9 55%, #1f6b93 100%); transition: background 1.2s ease; }
   .tank.night { background: linear-gradient(180deg, #16233f 0%, #0c1a33 60%, #081226 100%); }
   .tank.night::after { content:''; position:absolute; inset:0; background: radial-gradient(ellipse 65% 55% at 50% -10%, rgba(255,238,170,.55), transparent 70%); pointer-events:none; transition: opacity 1.2s; }
   .lamp { position:absolute; top:0; left:50%; transform:translateX(-50%); width:120px; height:34px; border-radius:0 0 14px 14px; background:linear-gradient(180deg,#d9e2e8,#8fa3af); z-index:6; transition: background 1.2s; }
@@ -107,7 +107,7 @@ style.textContent = `
   .fish.gulp { animation: gulp .45s ease; }
   @keyframes gulp { 40% { filter: brightness(1.7) saturate(1.4); } }
   .pellet { position:absolute; width:12px; height:12px; border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 35% 30%, #ffe28a, #e8a33d); z-index:5; box-shadow:0 0 6px rgba(0,0,0,.2); }
-  .controls { display:flex; gap:.6rem; flex-wrap:wrap; margin-top:1rem; align-items:center; }
+  .controls { display:flex; gap:.6rem; flex-wrap:wrap; margin-top:.6rem; align-items:center; }
   button.ctl { font: inherit; font-weight:600; padding:.5rem .9rem; border-radius:.65rem; border:1px solid #c3d4dd; background:#fff; color:#134; cursor:pointer; box-shadow: 0 2px 0 #c3d4dd; transition: transform .08s, box-shadow .08s; }
   button.ctl:active { transform: translateY(2px); box-shadow:none; }
   button.primary { background:#0e7490; color:#eaf7fa; border-color:#0a5a6e; box-shadow: 0 2px 0 #0a5a6e; }
@@ -120,7 +120,7 @@ document.head.append(style);
 app.innerHTML = `
   <div class="wrap">
     <h1>Living fishtank</h1>
-    <p class="sub">Day 1 of Advent of AI Slop — a tiny interactive tank. Feed it, flip it to night, add a fish.</p>
+    <p class="sub">Day 1 of Advent of AI Slop — click the tank to feed the fish, flip it to night, add a fish.</p>
     <div class="tank-shell">
       <div class="tank" id="tank">
         <div class="lamp"></div>
@@ -128,10 +128,10 @@ app.innerHTML = `
       </div>
     </div>
     <div class="controls">
-      <button class="ctl primary" id="feed">Feed the fish</button>
       <button class="ctl" id="night">Flip to night</button>
       <button class="ctl" id="add">Add a fish</button>
       <span class="count" id="count"></span>
+      <span class="hint" id="hint">Click the tank to feed</span>
     </div>
   </div>
 `;
@@ -226,7 +226,7 @@ function updateCount(): void {
 }
 
 function render(f: Fish): void {
-  const facing = f.vx >= 0 ? 1 : -1;
+  const facing = f.vx >= 0 ? -1 : 1;
   f.el.style.transform = `translate(${f.x - f.size / 2}px, ${f.y - f.size / 2}px) scaleX(${facing})`;
 }
 
@@ -236,12 +236,12 @@ for (let i = 0; i < 4; i++) spawnFish('random');
 type Pellet = { el: HTMLDivElement; x: number; y: number; target: Fish | null };
 const pellets: Pellet[] = [];
 
-function feed(): void {
+function feed(clickX?: number): void {
   const { w, h } = tankRect();
   if (fish.length === 0) return;
   const p = document.createElement('div');
   p.className = 'pellet';
-  const x = w * 0.15 + Math.random() * w * 0.7;
+  const x = Math.max(24, Math.min(w - 24, clickX ?? w * 0.15 + Math.random() * w * 0.7));
   p.style.left = '0px';
   p.style.top = '0px';
   tank.append(p);
@@ -308,7 +308,10 @@ function loop(now: number): void {
 requestAnimationFrame(loop);
 
 // --- controls ---
-document.getElementById('feed')!.addEventListener('click', feed);
+tank.addEventListener('pointerdown', (e) => {
+  const rect = tank.getBoundingClientRect();
+  feed(e.clientX - rect.left);
+});
 document.getElementById('night')!.addEventListener('click', (e) => {
   tank.classList.toggle('night');
   (e.currentTarget as HTMLButtonElement).textContent = tank.classList.contains('night') ? 'Flip to day' : 'Flip to night';
