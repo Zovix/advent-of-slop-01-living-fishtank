@@ -123,11 +123,11 @@ style.textContent = `
   .tank-shell { position: relative; border-radius: 1rem; padding: 0.6rem; background: linear-gradient(180deg,#ffffff,#dbe7ee); box-shadow: 0 18px 40px -18px rgba(20,60,90,.45), inset 0 1px 0 #fff; box-sizing: border-box; display: flex; margin-bottom: 0.6rem; }
   .tank { position: relative; flex: 1; height: calc(100dvh - 170px); min-height: 320px; overflow: hidden; border-radius: 0.75rem; cursor: pointer; background: linear-gradient(180deg, #f3f9fc 0%, #e8f2f7 100%); transition: background 1.2s ease; }
   .tank.night { background: linear-gradient(180deg, #10192e 0%, #0c1526 100%); }
-  .water { position: absolute; left: 0; right: 0; bottom: 0; top: 9%; overflow: hidden; border-radius: 0; background: linear-gradient(180deg, #7cd0e8 0%, #3fa7c9 55%, #1f6b93 100%); transition: background 1.2s ease; pointer-events: none; }
+  .water { position: absolute; left: 0; right: 0; bottom: 0; top: 5%; overflow: hidden; border-radius: 0; background: linear-gradient(180deg, #7cd0e8 0%, #3fa7c9 55%, #1f6b93 100%); transition: background 1.2s ease; pointer-events: none; }
   .tank.night .water { background: linear-gradient(180deg, #16264a 0%, #0d1c38 60%, #081226 100%); }
-  .water .wave { position: absolute; top: -14px; left: 0; width: 200%; height: 26px; opacity: .9; animation: wave 6s linear infinite; }
-  .water .wave path { fill: #7cd0e8; transition: fill 1.2s; }
-  .tank.night .water .wave path { fill: #16264a; }
+  .wave { position: absolute; top: calc(5% - 16px); left: 0; width: 200%; height: 34px; z-index: 1; opacity: .95; animation: wave 7s linear infinite; pointer-events: none; }
+  .wave path { fill: #7cd0e8; transition: fill 1.2s; }
+  .tank.night .wave path { fill: #16264a; }
   @keyframes wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   .rock { position: absolute; bottom: 18px; border-radius: 50% 45% 40% 45% / 60% 55% 45% 40%; background: linear-gradient(160deg, #cbd5d1 0%, #8fa39b 55%, #5f7168 100%); box-shadow: inset -4px -6px 8px rgba(0,0,0,.18), inset 3px 4px 6px rgba(255,255,255,.45); z-index: 2; }
   .tank.night .rock { filter: brightness(.5) saturate(.7); }
@@ -162,11 +162,10 @@ app.innerHTML = `
     <div class="tank-shell">
       <div class="tank" id="tank">
         <div class="lamp"></div>
-        <div class="water" id="water">
-          <svg class="wave" viewBox="0 0 1200 26" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0 13 Q 37.5 0 75 13 T 150 13 T 225 13 T 300 13 T 375 13 T 450 13 T 525 13 T 600 13 T 675 13 T 750 13 T 825 13 T 900 13 T 975 13 T 1050 13 T 1125 13 T 1200 13 L 1200 26 L 0 26 Z" fill="#7cd0e8"/>
-          </svg>
-        </div>
+        <svg class="wave" viewBox="0 0 2400 34" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0 17 Q 30 2 60 17 T 120 17 T 180 17 T 240 17 T 300 17 T 360 17 T 420 17 T 480 17 T 540 17 T 600 17 T 660 17 T 720 17 T 780 17 T 840 17 T 900 17 T 960 17 T 1020 17 T 1080 17 T 1140 17 T 1200 17 T 1260 17 T 1320 17 T 1380 17 T 1440 17 T 1500 17 T 1560 17 T 1620 17 T 1680 17 T 1740 17 T 1800 17 T 1860 17 T 1920 17 T 1980 17 T 2040 17 T 2100 17 T 2160 17 T 2220 17 T 2280 17 T 2340 17 T 2400 17 L 2400 34 L 0 34 Z"/>
+        </svg>
+        <div class="water" id="water"></div>
         <div class="sand"></div>
       </div>
     </div>
@@ -295,7 +294,7 @@ function spawnFish(edge: 'left' | 'right' | 'random' | 'top' = 'random', forcedT
   el.className = 'fish';
   el.innerHTML = type.render(size);
   const dir = Math.random() < 0.5 ? 1 : -1;
-  const waterTop = h * 0.1;
+  const waterTop = h * 0.05;
   const x = edge === 'random' ? Math.random() * w : edge === 'left' ? 10 : edge === 'right' ? w - 10 : w / 2;
   const y = edge === 'top' ? 26 : waterTop + 26 + Math.random() * (h - waterTop - 100);
   const f: Fish = {
@@ -382,7 +381,7 @@ function loop(now: number): void {
       f.y += Math.sin(f.wobblePhase) * 14 * dt;
       if (f.x < -20) { f.x = -20; f.vx = Math.abs(f.vx); }
       if (f.x > w + 20) { f.x = w + 20; f.vx = -Math.abs(f.vx); }
-      const margin = h * 0.12;
+      const margin = h * 0.08;
       if (f.y < margin) { f.y = margin; }
       if (f.y > h - 66) { f.y = h - 66; }
     }
@@ -419,7 +418,7 @@ window.addEventListener('resize', () => {
   const { w, h } = tankRect();
   for (const f of fish) {
     f.x = Math.max(0, Math.min(w, f.x));
-    f.y = Math.max(h * 0.12, Math.min(h - 66, f.y));
+    f.y = Math.max(h * 0.08, Math.min(h - 66, f.y));
     render(f);
   }
 });
