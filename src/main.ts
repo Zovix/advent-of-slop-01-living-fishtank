@@ -107,7 +107,6 @@ type Fish = {
   size: number;
   wobblePhase: number;
   wobbleSpeed: number;
-  target: Pellet | null;
 };
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -306,7 +305,6 @@ function spawnFish(edge: 'left' | 'right' | 'random' | 'top' = 'random', forcedT
     size,
     wobblePhase: Math.random() * Math.PI * 2,
     wobbleSpeed: 1.2 + Math.random() * 1.6,
-    target: null,
   };
   el.style.left = '0';
   el.style.top = '0';
@@ -328,7 +326,7 @@ function render(f: Fish): void {
 for (const t of fishTypes) spawnFish('random', t);
 
 // --- pellets / feeding ---
-type Pellet = { el: HTMLDivElement; x: number; y: number; target: Fish | null };
+type Pellet = { el: HTMLDivElement; x: number; y: number };
 const pellets: Pellet[] = [];
 
 function feed(clickX?: number): void {
@@ -340,10 +338,7 @@ function feed(clickX?: number): void {
   p.style.left = '0px';
   p.style.top = '0px';
   tank.append(p);
-  // nearest fish takes the pellet
-  const f = fish.reduce((best, cur) => Math.abs(cur.x - x) < Math.abs(best.x - x) ? cur : best, fish[0]!);
-  pellets.push({ el: p, x, y: 8, target: f });
-  f.target = pellets[pellets.length - 1]!;
+  pellets.push({ el: p, x, y: 8 });
 }
 
 // --- animation loop ---
@@ -353,19 +348,24 @@ function loop(now: number): void {
   last = now;
   const { w, h } = tankRect();
   for (const f of fish) {
-    if (f.target) {
-      const p = f.target;
-      const tx = p.x;
-      const ty = p.y + 8;
+    // every fish chases the pellet closest to it
+    let nearest: Pellet | null = null;
+    let nearestDist = Infinity;
+    for (const p of pellets) {
+      const d = Math.hypot(p.x - f.x, p.y - f.y);
+      if (d < nearestDist) { nearestDist = d; nearest = p; }
+    }
+    if (nearest) {
+      const tx = nearest.x;
+      const ty = nearest.y + 8;
       const dx = tx - f.x;
       const dy = ty - f.y;
       const dist = Math.hypot(dx, dy);
       const speed = 110;
       if (dist < 16) {
-        p.el.remove();
-        const idx = pellets.indexOf(p);
+        nearest.el.remove();
+        const idx = pellets.indexOf(nearest);
         if (idx >= 0) pellets.splice(idx, 1);
-        f.target = null;
         f.el.classList.remove('gulp');
         void f.el.offsetWidth;
         f.el.classList.add('gulp');
@@ -392,9 +392,8 @@ function loop(now: number): void {
     p.y += 46 * dt;
     p.el.style.transform = `translate(${p.x}px, ${p.y}px)`;
     if (p.y > h - 55) {
-      // fell to the bottom: remove, release fish
+      // fell to the bottom: remove
       p.el.remove();
-      if (p.target) p.target.target = null;
       pellets.splice(i, 1);
     }
   }
