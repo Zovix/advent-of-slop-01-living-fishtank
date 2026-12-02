@@ -121,7 +121,16 @@ style.textContent = `
   h1 { font-size: 1.35rem; letter-spacing: -0.02em; margin: 0.15rem 0 0.15rem; line-height: 1.15; }
   .sub { margin: 0 0 0.6rem; opacity: 0.75; font-size: 0.85rem; }
   .tank-shell { position: relative; border-radius: 1rem; padding: 0.6rem; background: linear-gradient(180deg,#ffffff,#dbe7ee); box-shadow: 0 18px 40px -18px rgba(20,60,90,.45), inset 0 1px 0 #fff; box-sizing: border-box; display: flex; margin-bottom: 0.6rem; }
-  .tank { position: relative; flex: 1; height: calc(100dvh - 170px); min-height: 320px; overflow: hidden; border-radius: 0.75rem; cursor: pointer; background: linear-gradient(180deg, #7cd0e8 0%, #3fa7c9 55%, #1f6b93 100%); transition: background 1.2s ease; }
+  .tank { position: relative; flex: 1; height: calc(100dvh - 170px); min-height: 320px; overflow: hidden; border-radius: 0.75rem; cursor: pointer; background: linear-gradient(180deg, #f3f9fc 0%, #e8f2f7 100%); transition: background 1.2s ease; }
+  .tank.night { background: linear-gradient(180deg, #10192e 0%, #0c1526 100%); }
+  .water { position: absolute; left: 0; right: 0; bottom: 0; top: 9%; overflow: hidden; border-radius: 0; background: linear-gradient(180deg, #7cd0e8 0%, #3fa7c9 55%, #1f6b93 100%); transition: background 1.2s ease; pointer-events: none; }
+  .tank.night .water { background: linear-gradient(180deg, #16264a 0%, #0d1c38 60%, #081226 100%); }
+  .water .wave { position: absolute; top: -14px; left: 0; width: 200%; height: 26px; opacity: .9; animation: wave 6s linear infinite; }
+  .water .wave path { fill: #7cd0e8; transition: fill 1.2s; }
+  .tank.night .water .wave path { fill: #16264a; }
+  @keyframes wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .rock { position: absolute; bottom: 18px; border-radius: 50% 45% 40% 45% / 60% 55% 45% 40%; background: linear-gradient(160deg, #cbd5d1 0%, #8fa39b 55%, #5f7168 100%); box-shadow: inset -4px -6px 8px rgba(0,0,0,.18), inset 3px 4px 6px rgba(255,255,255,.45); z-index: 2; }
+  .tank.night .rock { filter: brightness(.5) saturate(.7); }
   .tank.night { background: linear-gradient(180deg, #16233f 0%, #0c1a33 60%, #081226 100%); }
   .tank.night::after { content:''; position:absolute; inset:0; background: radial-gradient(ellipse 65% 55% at 50% -10%, rgba(255,238,170,.55), transparent 70%); pointer-events:none; transition: opacity 1.2s; }
   .lamp { position:absolute; top:0; left:50%; transform:translateX(-50%); width:120px; height:34px; border-radius:0 0 14px 14px; background:linear-gradient(180deg,#d9e2e8,#8fa3af); z-index:6; transition: background 1.2s; }
@@ -153,6 +162,11 @@ app.innerHTML = `
     <div class="tank-shell">
       <div class="tank" id="tank">
         <div class="lamp"></div>
+        <div class="water" id="water">
+          <svg class="wave" viewBox="0 0 1200 26" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 13 Q 37.5 0 75 13 T 150 13 T 225 13 T 300 13 T 375 13 T 450 13 T 525 13 T 600 13 T 675 13 T 750 13 T 825 13 T 900 13 T 975 13 T 1050 13 T 1125 13 T 1200 13 L 1200 26 L 0 26 Z" fill="#7cd0e8"/>
+          </svg>
+        </div>
         <div class="sand"></div>
       </div>
     </div>
@@ -185,6 +199,58 @@ addPlant(8, '#34d399', 74);
 addPlant(20, '#4ade80', 52);
 addPlant(82, '#2dd4bf', 88);
 addPlant(92, '#6ee7b7', 46);
+addVine(32, 150);
+addFan(70, 84);
+
+function addVine(leftPct: number, height: number): void {
+  const v = document.createElement('div');
+  v.className = 'plant';
+  v.style.left = `${leftPct}%`;
+  v.style.bottom = '36px';
+  const stems = 3;
+  let inner = '';
+  for (let i = 0; i < stems; i++) {
+    const h = height * (0.6 + Math.random() * 0.5);
+    inner += `<div style="position:absolute;bottom:0;left:${i * 10 - 10}px;width:5px;height:${h}px;border-radius:4px;background:linear-gradient(180deg,#10b981,#065f46);transform-origin:bottom center;transform:rotate(${(i - 1) * 7}deg)"></div>`;
+    for (let j = 1; j <= 4; j++) {
+      const ly = (h / 5) * j;
+      const rot = (j % 2 === 0 ? 1 : -1) * (32 + Math.random() * 18);
+      inner += `<div style="position:absolute;bottom:${ly}px;left:${i * 10 - 14}px;width:16px;height:7px;border-radius:50% 0 50% 50%;background:#34d399;transform:rotate(${rot}deg);transform-origin:center"></div>`;
+    }
+  }
+  v.innerHTML = `<div style="position:relative;width:30px;height:${height}px">${inner}</div>`;
+  v.style.animationDelay = '0.9s';
+  tank.append(v);
+}
+
+function addFan(leftPct: number, height: number): void {
+  const f = document.createElement('div');
+  f.className = 'plant';
+  f.style.left = `${leftPct}%`;
+  f.style.bottom = '38px';
+  let leaves = '';
+  for (let i = -3; i <= 3; i++) {
+    const rot = i * 22;
+    const len = height * (1 - Math.abs(i) * 0.13);
+    leaves += `<div style="position:absolute;bottom:0;left:50%;width:7px;height:${len}px;margin-left:-3.5px;border-radius:7px 7px 0 0;background:linear-gradient(180deg,#a3e635,#4d7c0f);transform-origin:bottom center;transform:rotate(${rot}deg)"></div>`;
+  }
+  f.innerHTML = `<div style="position:relative;width:10px;height:${height}px">${leaves}</div>`;
+  f.style.animationDelay = '1.7s';
+  tank.append(f);
+}
+
+function addRock(leftPct: number, width: number, height: number): void {
+  const r = document.createElement('div');
+  r.className = 'rock';
+  r.style.left = `${leftPct}%`;
+  r.style.width = `${width}px`;
+  r.style.height = `${height}px`;
+  tank.append(r);
+}
+addRock(5, 90, 34);
+addRock(44, 60, 26);
+addRock(72, 74, 30);
+addRock(90, 55, 22);
 
 // --- bubbles ---
 function spawnBubble(x: number, size: number): void {
@@ -221,7 +287,7 @@ function pickType(exclude?: FishType): FishType {
   return pool[Math.floor(Math.random() * pool.length)] ?? fishTypes[0]!;
 }
 
-function spawnFish(edge: 'left' | 'right' | 'random' = 'random', forcedType?: FishType): Fish {
+function spawnFish(edge: 'left' | 'right' | 'random' | 'top' = 'random', forcedType?: FishType): Fish {
   const { w, h } = tankRect();
   const type = forcedType ?? pickType(fish[fish.length - 1]?.type);
   const size = 46 + Math.random() * 34;
@@ -229,14 +295,15 @@ function spawnFish(edge: 'left' | 'right' | 'random' = 'random', forcedType?: Fi
   el.className = 'fish';
   el.innerHTML = type.render(size);
   const dir = Math.random() < 0.5 ? 1 : -1;
-  const x = edge === 'random' ? Math.random() * w : edge === 'left' ? 10 : w - 10;
-  const y = h * 0.2 + Math.random() * h * 0.6;
+  const waterTop = h * 0.1;
+  const x = edge === 'random' ? Math.random() * w : edge === 'left' ? 10 : edge === 'right' ? w - 10 : w / 2;
+  const y = edge === 'top' ? 26 : waterTop + 26 + Math.random() * (h - waterTop - 100);
   const f: Fish = {
     el,
     type,
     x,
     y,
-    vx: dir * (26 + Math.random() * 30),
+    vx: edge === 'top' ? dir * (60 + Math.random() * 40) : dir * (26 + Math.random() * 30),
     size,
     wobblePhase: Math.random() * Math.PI * 2,
     wobbleSpeed: 1.2 + Math.random() * 1.6,
@@ -315,7 +382,7 @@ function loop(now: number): void {
       f.y += Math.sin(f.wobblePhase) * 14 * dt;
       if (f.x < -20) { f.x = -20; f.vx = Math.abs(f.vx); }
       if (f.x > w + 20) { f.x = w + 20; f.vx = -Math.abs(f.vx); }
-      const margin = 24;
+      const margin = h * 0.12;
       if (f.y < margin) { f.y = margin; }
       if (f.y > h - 66) { f.y = h - 66; }
     }
@@ -346,13 +413,13 @@ document.getElementById('night')!.addEventListener('click', (e) => {
   (e.currentTarget as HTMLButtonElement).textContent = tank.classList.contains('night') ? 'Flip to day' : 'Flip to night';
 });
 document.getElementById('add')!.addEventListener('click', () => {
-  spawnFish(Math.random() < 0.5 ? 'left' : 'right');
+  spawnFish('top');
 });
 window.addEventListener('resize', () => {
   const { w, h } = tankRect();
   for (const f of fish) {
     f.x = Math.max(0, Math.min(w, f.x));
-    f.y = Math.max(24, Math.min(h - 66, f.y));
+    f.y = Math.max(h * 0.12, Math.min(h - 66, f.y));
     render(f);
   }
 });
