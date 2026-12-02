@@ -112,6 +112,7 @@ type Fish = {
   verticalSpeed: number;
   targetY: number;
   nextRetarget: number;
+  nextFlip: number;
 };
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -320,6 +321,7 @@ function spawnFish(edge: 'left' | 'right' | 'random' | 'top' = 'random', forcedT
     verticalSpeed,
     targetY: y,
     nextRetarget: now + (style === 'hover' ? Infinity : style === 'wander' ? 1500 + Math.random() * 2500 : 4500 + Math.random() * 6000),
+    nextFlip: now + (style === 'hover' ? 10000 + Math.random() * 15000 : style === 'wander' ? 2500 + Math.random() * 5000 : 5000 + Math.random() * 8000),
   };
   el.style.left = '0';
   el.style.top = '0';
@@ -394,6 +396,14 @@ function loop(now: number): void {
       // restore speed after a chase (chase sets vx to a sign only)
       if (Math.abs(f.vx) < 5) {
         f.vx = (f.vx >= 0 ? 1 : -1) * (15 + Math.random() * 45);
+      }
+      // sometimes reconsider the direction, not always
+      if (now >= f.nextFlip) {
+        const flipChance = f.style === 'wander' ? 0.75 : f.style === 'drift' ? 0.45 : 0.12;
+        if (Math.random() < flipChance) {
+          f.vx = -f.vx;
+        }
+        f.nextFlip = now + (f.style === 'hover' ? 10000 + Math.random() * 15000 : f.style === 'wander' ? 2500 + Math.random() * 5000 : 5000 + Math.random() * 8000);
       }
       f.x += f.vx * dt;
       f.wobblePhase += f.wobbleSpeed * dt;
