@@ -67,6 +67,35 @@ const fishTypes: FishType[] = [
         <path d="M22 38 Q 32 44 42 36" stroke="#6b21a8" stroke-width="2" fill="none" stroke-linecap="round"/>
       </svg>`,
   },
+  {
+    name: 'Lantern',
+    width: 64,
+    height: 54,
+    render: (s) => `
+      <svg viewBox="0 0 64 54" width="${s}" height="${(s * 54) / 64}" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 27 Q 12 6 32 6 Q 52 6 58 27 Q 52 48 32 48 Q 12 48 4 27 Z" fill="#e11d48"/>
+        <path d="M12 18 Q 32 10 52 18" stroke="#fca5a5" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+        <path d="M10 30 Q 32 24 54 30" stroke="#ef4444" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M13 40 Q 32 36 51 40" stroke="#fecaca" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M58 27 L 74 12 L 70 27 L 74 42 Z" fill="#9f1239" transform="translate(-12 0)"/>
+        <circle cx="15" cy="22" r="4" fill="#1a0509"/>
+        <circle cx="15.9" cy="21" r="1.3" fill="#fff"/>
+      </svg>`,
+  },
+  {
+    name: 'Reef',
+    width: 84,
+    height: 46,
+    render: (s) => `
+      <svg viewBox="0 0 84 46" width="${s}" height="${(s * 46) / 84}" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 23 L 34 6 Q 50 2 66 10 L 82 4 L 78 23 L 82 42 L 66 36 Q 50 44 34 40 L 2 23 Z" fill="#84cc16"/>
+        <path d="M34 6 L 40 2 L 46 9 Z" fill="#3f6212"/>
+        <path d="M2 23 Q 10 18 16 21" stroke="#ecfccb" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M26 18 Q 40 14 52 19" stroke="#365314" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <circle cx="14" cy="21" r="3.4" fill="#0d1a02"/>
+        <circle cx="14.9" cy="20.1" r="1.1" fill="#fff"/>
+      </svg>`,
+  },
 ];
 
 type Fish = {
@@ -192,9 +221,9 @@ function pickType(exclude?: FishType): FishType {
   return pool[Math.floor(Math.random() * pool.length)] ?? fishTypes[0]!;
 }
 
-function spawnFish(edge: 'left' | 'right' | 'random' = 'random'): Fish {
+function spawnFish(edge: 'left' | 'right' | 'random' = 'random', forcedType?: FishType): Fish {
   const { w, h } = tankRect();
-  const type = pickType(fish[fish.length - 1]?.type);
+  const type = forcedType ?? pickType(fish[fish.length - 1]?.type);
   const size = 46 + Math.random() * 34;
   const el = document.createElement('div');
   el.className = 'fish';
@@ -230,7 +259,7 @@ function render(f: Fish): void {
   f.el.style.transform = `translate(${f.x - f.size / 2}px, ${f.y - f.size / 2}px) scaleX(${facing})`;
 }
 
-for (let i = 0; i < 4; i++) spawnFish('random');
+for (const t of fishTypes) spawnFish('random', t);
 
 // --- pellets / feeding ---
 type Pellet = { el: HTMLDivElement; x: number; y: number; target: Fish | null };
