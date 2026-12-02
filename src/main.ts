@@ -107,6 +107,9 @@ type Fish = {
   size: number;
   wobblePhase: number;
   wobbleSpeed: number;
+  wobbleAmp: number;
+  style: 'wander' | 'drift' | 'hover';
+  verticalSpeed: number;
   targetY: number;
   nextRetarget: number;
 };
@@ -298,17 +301,25 @@ function spawnFish(edge: 'left' | 'right' | 'random' | 'top' = 'random', forcedT
   const waterTop = h * 0.05;
   const x = edge === 'random' ? Math.random() * w : edge === 'left' ? 10 : edge === 'right' ? w - 10 : w / 2;
   const y = edge === 'top' ? 26 : waterTop + 26 + Math.random() * (h - waterTop - 100);
+  const roll = Math.random();
+  const style: Fish['style'] = roll < 0.45 ? 'wander' : roll < 0.8 ? 'drift' : 'hover';
+  const vxBase = style === 'wander' ? 40 + Math.random() * 40 : style === 'drift' ? 20 + Math.random() * 25 : 15 + Math.random() * 18;
+  const verticalSpeed = style === 'wander' ? 45 + Math.random() * 35 : style === 'drift' ? 18 + Math.random() * 18 : 0;
+  const now = performance.now();
   const f: Fish = {
     el,
     type,
     x,
     y,
-    vx: edge === 'top' ? dir * (60 + Math.random() * 40) : dir * (26 + Math.random() * 30),
+    vx: edge === 'top' ? dir * 65 : dir * vxBase,
     size,
     wobblePhase: Math.random() * Math.PI * 2,
-    wobbleSpeed: 1.2 + Math.random() * 1.6,
+    wobbleSpeed: 1.2 + Math.random() * 2.2,
+    wobbleAmp: 6 + Math.random() * 14,
+    style,
+    verticalSpeed,
     targetY: y,
-    nextRetarget: performance.now() + 2500 + Math.random() * 3500,
+    nextRetarget: now + (style === 'hover' ? Infinity : style === 'wander' ? 1500 + Math.random() * 2500 : 4500 + Math.random() * 6000),
   };
   el.style.left = '0';
   el.style.top = '0';
@@ -373,7 +384,7 @@ function loop(now: number): void {
         f.el.classList.remove('gulp');
         void f.el.offsetWidth;
         f.el.classList.add('gulp');
-        f.vx = (dx >= 0 ? 1 : -1) * (26 + Math.random() * 30);
+        f.vx = (dx >= 0 ? 1 : -1) * (15 + Math.random() * 45);
       } else {
         f.x += (dx / dist) * speed * dt;
         f.y += (dy / dist) * speed * dt;
@@ -382,19 +393,19 @@ function loop(now: number): void {
     } else {
       // restore speed after a chase (chase sets vx to a sign only)
       if (Math.abs(f.vx) < 5) {
-        f.vx = (f.vx >= 0 ? 1 : -1) * (26 + Math.random() * 30);
+        f.vx = (f.vx >= 0 ? 1 : -1) * (15 + Math.random() * 45);
       }
       f.x += f.vx * dt;
       f.wobblePhase += f.wobbleSpeed * dt;
       const margin = h * 0.08;
-      if (now >= f.nextRetarget || Math.abs(f.y - f.targetY) < 6) {
+      if (f.verticalSpeed > 0 && (now >= f.nextRetarget || Math.abs(f.y - f.targetY) < 6)) {
         f.targetY = margin + Math.random() * Math.max(20, h - 66 - margin);
-        f.nextRetarget = now + 2500 + Math.random() * 3500;
+        f.nextRetarget = now + (f.style === 'wander' ? 1500 + Math.random() * 2500 : 4500 + Math.random() * 6000);
       }
       const dy = f.targetY - f.y;
-      const maxStep = 55 * dt;
+      const maxStep = f.verticalSpeed * dt;
       f.y += Math.max(-maxStep, Math.min(maxStep, dy));
-      f.y += Math.sin(f.wobblePhase) * 10 * dt;
+      f.y += Math.sin(f.wobblePhase) * f.wobbleAmp * dt;
       if (f.x < -20) { f.x = -20; f.vx = Math.abs(f.vx); }
       if (f.x > w + 20) { f.x = w + 20; f.vx = -Math.abs(f.vx); }
       if (f.y < margin) { f.y = margin; }
